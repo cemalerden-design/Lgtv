@@ -8,7 +8,7 @@
     CH_UP: 33, CH_DOWN: 34, RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406, PLAY: 415, PAUSE: 19,
     PLAYPAUSE: 10252, INFO: 457, FF: 417, RW: 412, STOP: 413 };
 
-  var APPVER = '1.9.4';
+  var APPVER = '1.9.5';
   var $ = function (id) { return document.getElementById(id); };
   // Platform: webos (LG TV) · desktop (Windows/Electron) · web (tarayıcı)
   var PLATFORM = window.BORA && window.BORA.platform ? window.BORA.platform
@@ -154,6 +154,7 @@
       { k: 'pass', label: 'Şifre', secret: true }, { k: 'backups', label: 'Yedek sunucular (isteğe bağlı, virgülle ayırın)' });
     f.push({ k: '_save', btn: true, label: form.isNew ? 'Hesabı ekle' : 'Değişiklikleri kaydet' });
     if (accounts.length) f.push({ k: '_cancel', btn: true, ghost: true, label: 'Vazgeç' });
+    else f.push({ k: '_restore', btn: true, ghost: true, label: 'Yedekten geri yükle (kod + PIN)' });
     return f;
   }
   function collectForm() {
@@ -223,6 +224,7 @@
     if (k === KEY.OK && !inInput) {
       if (cur.k === '_save') return submitForm();
       if (cur.k === '_cancel') return leaveForm();
+      if (cur.k === '_restore') return askRestore();
       var inp = document.querySelector('#login-form .field.focus input'); if (inp) inp.focus();
     }
     if ((k === KEY.BACK || k === KEY.ESC) && !inInput) leaveForm();
@@ -380,10 +382,10 @@
   }
   var searchCb = null;
   function askText(title, val, cb, secret) {
-    var box = $('search'), inp = $('search-input');
+    var box = $('search'), inp = $('search-input'), back = mode;
     box.classList.remove('hidden'); inp.type = secret ? 'password' : 'text'; inp.placeholder = title + ' — yazıp OK';
     inp.value = val || ''; inp.focus(); mode = 'search';
-    searchCb = function (q) { box.classList.add('hidden'); inp.blur(); inp.type = 'text'; inp.placeholder = 'Aramak istediğinizi yazın, sonra OK'; mode = VIEW.mode; if (q !== '' && q != null) cb(q.trim()); };
+    searchCb = function (q) { box.classList.add('hidden'); inp.blur(); inp.type = 'text'; inp.placeholder = 'Aramak istediğinizi yazın, sonra OK'; mode = back === 'search' ? (VIEW ? VIEW.mode : 'login') : back; if (q !== '' && q != null) cb(q.trim()); };
   }
 
   // =================== ANA EKRAN ===================
@@ -747,6 +749,129 @@
     })();
   }
 
+  // =================== YEDEKLEME (şifreli, internette) ===================
+  // Ayarlar, hesaplar, favoriler ve izleme geçmişi TV'de şifrelenip jsonblob.com'a yüklenir.
+  // Servis yalnızca şifreli veriyi görür; açmak için yedek kodu + PIN gerekir.
+  // jsonblob 75 gün okunmayan kaydı siler: uygulama açılışta haftada bir okuyarak canlı tutar.
+  var BK_API = 'https://jsonblob.com/api/jsonBlob';
+  var BK_SKIP = /(^|:)(hash_|meta_|subtxt_|nsub_c_|nsub_s_)|^bkp$/;
+  function bkGet() { try { return JSON.parse(localStorage.getItem('bkp') || 'null'); } catch (e) { return null; } }
+  function bkSet(b) { try { if (b) localStorage.setItem('bkp', JSON.stringify(b)); else localStorage.removeItem('bkp'); } catch (e) {} }
+  function b64(u8) { var s = ''; for (var i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
+  function unb64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function bkDump() {
+    var o = {}; Object.keys(localStorage).sort().forEach(function (k) { if (!BK_SKIP.test(k)) o[k] = localStorage.getItem(k); });
+    return JSON.stringify(o);
+  }
+  function bkSig(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h + ':' + s.length; }
+  function bkKey(pin, salt) {
+    var sub = window.crypto && crypto.subtle;
+    if (!sub) return Promise.reject(new Error('Bu cihazda şifreleme desteklenmiyor'));
+    return sub.importKey('raw', new TextEncoder().encode(String(pin)), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+      return sub.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 120000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    });
+  }
+  function bkSeal(pin, text) {
+    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    var data = fflate.deflateSync(new TextEncoder().encode(text));
+    return bkKey(pin, salt).then(function (key) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, data); })
+      .then(function (enc) { return { app: 'bora-iptv', v: 1, t: Date.now(), s: b64(salt), i: b64(iv), d: b64(new Uint8Array(enc)) }; });
+  }
+  function bkOpen(pin, obj) {
+    if (!obj || obj.app !== 'bora-iptv' || !obj.d) return Promise.reject(new Error('Bu kod bir Bora IPTV yedeği değil'));
+    return bkKey(pin, unb64(obj.s)).then(function (key) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(obj.i) }, key, unb64(obj.d)); })
+      .then(function (plain) { return JSON.parse(new TextDecoder().decode(fflate.inflateSync(new Uint8Array(plain)))); },
+        function (e) { throw new Error(/decrypt|Operation/i.test(String(e && (e.name + e.message))) ? 'PIN yanlış' : (e.message || 'Açılamadı')); });
+  }
+  function bkCode(id) { return String(id || '').replace(/(.{4})(?=.)/g, '$1 '); }
+  function bkNorm(code) { return String(code || '').replace(/[^0-9a-z\-]/gi, '').toLowerCase(); }
+  // Yedeği yükle (ilk kez: yeni kayıt oluşturur)
+  function bkUpload(force) {
+    var b = bkGet(); if (!b || !b.pin) return Promise.resolve(false);
+    var dump = bkDump(), sig = bkSig(dump);
+    if (!force && b.id && b.sig === sig) return Promise.resolve(false);
+    return bkSeal(b.pin, dump).then(function (payload) {
+      var body = JSON.stringify(payload), hdr = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+      var put = b.id ? fetch(BK_API + '/' + b.id, { method: 'PUT', headers: hdr, body: body }) : Promise.resolve({ status: 404 });
+      return put.then(function (r) {
+        if (r.status >= 200 && r.status < 300) return b.id;
+        return fetch(BK_API, { method: 'POST', headers: hdr, body: body }).then(function (r2) {
+          if (!r2.ok) throw new Error('Yedek sunucusu yanıt vermedi (' + r2.status + ')');
+          var loc = r2.headers.get('Location') || r2.headers.get('X-jsonblob-id') || r2.headers.get('x-jsonblob') || '';
+          var id = loc.split('/').pop();
+          if (!id) throw new Error('Yedek kodu alınamadı');
+          return id;
+        });
+      }).then(function (id) { var nb = bkGet() || b; nb.id = id; nb.sig = sig; nb.at = Date.now(); nb.seen = Date.now(); bkSet(nb); return true; });
+    });
+  }
+  function bkFetch(id) {
+    return fetch(BK_API + '/' + bkNorm(id), { headers: { 'Accept': 'application/json' } }).then(function (r) {
+      if (r.status === 404) throw new Error('Bu koda ait yedek bulunamadı');
+      if (!r.ok) throw new Error('Yedek sunucusu yanıt vermedi (' + r.status + ')');
+      return r.json();
+    });
+  }
+  // Açılışta ve arada bir: değişiklik varsa yükle, yoksa haftada bir okuyup canlı tut
+  function bkAuto() {
+    var b = bkGet(); if (!b || !b.pin || !b.id) return;
+    bkUpload(false).then(function (sent) {
+      if (!sent && Date.now() - (b.seen || 0) > 7 * 864e5) return bkFetch(b.id).then(function () { var nb = bkGet(); if (nb) { nb.seen = Date.now(); bkSet(nb); } });
+    }).catch(function () {});
+  }
+  setTimeout(bkAuto, 20000); setInterval(bkAuto, 15 * 60000);
+  function bkRestore(code, pin) {
+    loading(true);
+    return bkFetch(code).then(function (obj) { return bkOpen(pin, obj); }).then(function (data) {
+      loading(false);
+      localStorage.clear();
+      Object.keys(data).forEach(function (k) { try { localStorage.setItem(k, data[k]); } catch (e) {} });
+      bkSet({ id: bkNorm(code), pin: String(pin), sig: bkSig(bkDump()), at: Date.now(), seen: Date.now() });
+      toast('Yedek geri yüklendi, uygulama yeniden açılıyor…', 3000);
+      setTimeout(function () { location.reload(); }, 1500);
+    }).catch(function (e) { loading(false); toast('Geri yükleme başarısız: ' + e.message, 5000); throw e; });
+  }
+  function askRestore() {
+    askText('Yedek kodu (Ayarlar → Yedekleme ekranında yazar)', '', function (code) {
+      if (!bkNorm(code)) return;
+      askText('Yedeğin PIN kodu', '', function (pin) { if (pin) bkRestore(code, pin).catch(function () {}); }, true);
+    });
+  }
+  function backupView() {
+    function items() {
+      var b = bkGet(), on = b && b.id;
+      var list = [];
+      if (on) {
+        list.push({ name: 'Yedek kodu', right: bkCode(b.id), sub: 'Bunu bir yere not edin (veya telefonla fotoğrafını çekin). Geri yüklemek için kod + PIN gerekir.', act: function () { return true; } });
+        list.push({ name: 'Son yedek', right: b.at ? new Date(b.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—', sub: 'Değişiklikler kendiliğinden yedeklenir', act: function () { return true; } });
+        list.push({ name: 'Şimdi yedekle', sub: 'Hemen güncel yedeği gönder', act: function () { doBackup(true); return true; } });
+        list.push({ name: 'PIN kodunu değiştir', act: function () { askPin(function (pin) { var nb = bkGet(); nb.pin = pin; nb.sig = ''; bkSet(nb); doBackup(true); }); return true; } });
+      } else {
+        list.push({ name: 'Yedeklemeyi aç', sub: 'Ayarlar, hesaplar, favoriler ve kaldığınız yerler şifreli olarak internete yedeklenir', act: function () {
+          askPin(function (pin) { bkSet({ pin: pin }); doBackup(true); }); return true; } });
+      }
+      list.push({ name: 'Yedekten geri yükle', sub: 'Uygulamayı yeniden kurduysanız: kod + PIN girin', act: function () { askRestore(); return true; } });
+      if (on) list.push({ name: 'Yedeklemeyi kapat', sub: 'Bu TV yedek göndermeyi bırakır (internetteki yedek silinmez)', act: function () { bkSet(null); toast('Yedekleme kapatıldı'); VIEW.items = items(); VIEW.render(); return true; } });
+      return list;
+    }
+    function askPin(cb) {
+      askText('Yedek için bir PIN belirleyin (en az 4 rakam/harf)', '', function (pin) {
+        pin = String(pin || '').trim();
+        if (pin.length < 4) return toast('PIN en az 4 karakter olmalı', 3000);
+        cb(pin);
+      }, true);
+    }
+    function doBackup(force) {
+      loading(true);
+      bkUpload(force).then(function () {
+        loading(false); var b = bkGet();
+        toast('Yedeklendi · Kod: ' + bkCode(b.id), 6000);
+        if (VIEW && VIEW.title === 'Yedekleme') { VIEW.items = items(); VIEW.render(); }
+      }).catch(function (e) { loading(false); toast('Yedeklenemedi: ' + e.message, 5000); });
+    }
+    return listView('Yedekleme', items(), function (it) { it.act(); }, { head: '<div class="about">Yedekleme <span class="dim">· şifreli, kod + PIN ile geri yüklenir</span></div>' });
+  }
+
   // =================== AYARLAR ===================
   function settingsView() {
     function items() {
@@ -764,6 +889,7 @@
         { name: 'Varsayılan altyazı dili', right: (LANGS.find(function (l) { return l[0] === (settings.subLang || 'tr'); }) || [0, ''])[1], act: function () { var li = LANGS.findIndex(function (l) { return l[0] === (settings.subLang || 'tr'); }); settings.subLang = LANGS[(li + 1) % LANGS.length][0]; } },
         { name: 'Listeleri yenile', sub: 'Kanal, film ve dizi listelerini sunucudan tekrar çeker', act: function () { D = { live: null, liveCats: null, vod: null, vodCats: null, ser: null, serCats: null }; cache = {}; epgCache = {}; toast('Listeler yenilenecek'); } },
         { name: 'İzleme geçmişini temizle', act: function () { history = []; recentCh = []; save('history', history); save('recentCh', recentCh); toast('Geçmiş temizlendi'); } },
+        { name: 'Yedekleme', right: bkGet() && bkGet().id ? 'Açık' : 'Kapalı', sub: 'Uygulama silinirse ayarları kod + PIN ile geri getirin', act: function () { openView(backupView()); return true; } },
         { name: 'Hesaplar', right: acc ? acc.name : '', sub: 'Hesap ekle, değiştir, düzenle veya sil', act: function () { openView(accountsView()); return true; } }
       ].filter(Boolean);
     }
