@@ -231,3 +231,21 @@ body.in-player #toast { top: 50px; bottom: auto; }
 /* Masaüstü */
 #h-keys kbd, #osd-keys kbd { font: 600 16px/1 "Segoe UI", Arial, sans-serif; padding: 3px 7px; margin-right: 8px; border-radius: 6px; background: rgba(255,255,255,0.12); color: #dfe4f3; }
 html:not(.plat-webos) body { cursor: default; }
+
+/* Dokunmatik / fare */
+#h-back { width: 64px; height: 64px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
+  font-size: 52px; line-height: 1; color: #fff; cursor: pointer; margin-right: -14px; }
+[data-key], [data-i], [data-r], #l-prev { cursor: pointer; }
+html.touch #osd-keys { gap: 14px; flex-wrap: wrap; }
+html.touch #osd-keys span { padding: 14px 22px; border-radius: 14px; background: rgba(255,255,255,0.10); font-size: 24px; color: #fff; }
+html.touch #h-keys span { padding: 10px 16px; border-radius: 12px; background: rgba(255,255,255,0.06); }
+html, body { -webkit-tap-highlight-color: transparent; user-select: none; }
+input { user-select: text; }
+
+/* Geniş ekran (telefon): sağ sütunlar esnesin */
+html.wide body, html.wide #bg { width: 100%; height: 100%; }
+html.wide .c3 { width: auto; right: 60px; }
+html.wide #l-epg { height: auto; bottom: 0; }
+html.wide #list { width: auto; max-width: 1600px; }
+html.wide .screen { right: 0; }
+html.wide .tile { flex: 1; width: auto; }

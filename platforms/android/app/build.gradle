@@ -1,0 +1,66 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// Sürüm numarası ortak uygulamadan (app/appinfo.json) alınır
+def appInfo = new JsonSlurper().parse(file('../../../app/appinfo.json'))
+def ver = appInfo.version.toString()
+def parts = ver.tokenize('.').collect { it as int }
+def code = parts[0] * 10000 + parts[1] * 100 + parts[2]
+
+android {
+    namespace 'com.bora.iptvplayer'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.bora.iptvplayer'
+        minSdk 23
+        targetSdk 34
+        versionCode code
+        versionName ver
+    }
+
+    // Ortak web uygulaması doğrudan APK'nın içine konur
+    sourceSets {
+        main.assets.srcDirs = ['../../../app']
+    }
+
+    // Güncellemelerin üst üste kurulabilmesi için her sürüm aynı anahtarla imzalanır (GitHub gizli değişkenlerinden)
+    signingConfigs {
+        release {
+            def ks = System.getenv('BORA_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('BORA_KEYSTORE_PASS')
+                keyAlias 'bora'
+                keyPassword System.getenv('BORA_KEYSTORE_PASS')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('BORA_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    def media3 = '1.4.1'
+    implementation "androidx.media3:media3-exoplayer:$media3"
+    implementation "androidx.media3:media3-exoplayer-hls:$media3"
+    implementation "androidx.media3:media3-ui:$media3"
+}
