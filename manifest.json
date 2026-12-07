@@ -8,8 +8,8 @@
   "sourceUrl": "https://github.com/cemalerden-design/bora-iptv",
   "rootRequired": false,
   "ipkUrl": "https://raw.githubusercontent.com/cemalerden-design/bora-iptv/main/Bora-IPTV-Player_1.9.0.ipk",
-  "ipkSize": 267400,
+  "ipkSize": 267468,
   "ipkHash": {
-    "sha256": "fec9a51d4c2823c1f95ae2722b48e5bd0575f225fe5313c4c6a190f4d66d45bb"
+    "sha256": "cfc32fc4199b26095d4478a7263e9fe46c8b592d6126609f0d1f355b054a824f"
   }
 }

@@ -1,13 +1,14 @@
 # Bora IPTV Player
 
-LG webOS TV'ler ve Windows için hızlı, sade ve kumandayla rahat kullanılan bir IPTV oynatıcı.
+LG webOS TV'ler, Android ve Windows için hızlı, sade ve kumandayla rahat kullanılan bir IPTV oynatıcı.
 Xtream Codes ve M3U liste hesaplarıyla çalışır.
 
 | Platform | Durum | İndirme |
 |---|---|---|
 | LG webOS TV | ✅ | Homebrew Channel (aşağıdaki kurulum adımları) |
 | Windows 10/11 | ✅ | [Releases](https://github.com/cemalerden-design/bora-iptv/releases) sayfasından kurulum veya taşınabilir sürüm |
-| Android, Samsung TV | Planlanıyor | — |
+| Android (telefon, tablet, Android TV) | ✅ | [Releases](https://github.com/cemalerden-design/bora-iptv/releases) sayfasından .apk |
+| Samsung TV | Planlanıyor | — |
 
 > **Not:** Bu uygulama yalnızca bir oynatıcıdır; içinde hiçbir kanal, film veya dizi yoktur.
 > İzlenen içerik tamamen kullanıcının kendi eklediği hesaptan gelir. Yalnızca yasal olarak
@@ -80,6 +81,15 @@ Hesaplarınız, favorileriniz ve izleme geçmişiniz korunur.
 
 ---
 
+## Android
+
+[Releases](https://github.com/cemalerden-design/bora-iptv/releases) sayfasından **Bora-IPTV-Player-Android-x.y.z.apk** dosyasını indirip açın.
+İlk kurulumda Android *"bilinmeyen kaynaklardan yükleme"* izni ister: açılan ekrandan izin verin.
+
+- **Telefon ve tablet:** dokunarak kullanılır. Listelerde parmakla kaydırın; canlı yayında yukarı/aşağı kaydırarak kanal değiştirin, ekrana dokununca tuşlar çıkar.
+- **Android TV / TV kutusu:** kumandayla kullanılır; renkli tuşlar, kanal +/- ve oynat/duraklat tuşları desteklenir.
+- **Filmler ve diziler** Android'in yerel oynatıcısı **ExoPlayer** ile açılır: donanım kod çözücü, dosyadaki gömülü altyazı ve ses parçaları oynatıcının menüsünden seçilir; uygulamanın sitelerden bulduğu altyazı da eklenir. İstenirse **Ayarlar → Film ve dizi oynatıcı** ile uygulama içi oynatıcıya geçilebilir.
+
 ## Windows
 
 [Releases](https://github.com/cemalerden-design/bora-iptv/releases) sayfasından şunlardan birini indirin:
@@ -142,7 +152,8 @@ Menülerde **yeşil** arama, **sarı** favori, **kırmızı** sıralama veya kal
 ```
 app/                 Ortak uygulama (HTML/CSS/JS) — tüm platformlar bunu kullanır
 platforms/windows/   Windows (Electron) kabuğu
-tools/               Derleme betikleri (LG paketi ve Homebrew depo dosyaları)
+platforms/android/   Android (WebView + ExoPlayer) kabuğu
+tools/               Derleme betikleri, sahte test sunucusu, emülatör testi
 apps.json            Homebrew Channel deposu
 manifest.json        Homebrew Channel paket bilgisi
 Bora-IPTV-Player_*.ipk   Güncel LG paketi
@@ -150,6 +161,6 @@ Bora-IPTV-Player_*.ipk   Güncel LG paketi
 
 ## Teknik bilgi
 
-- Platformlar: LG webOS TV (webOS 22 / LG OLED C2 üzerinde test edildi), Windows 10/11 (Electron)
+- Platformlar: LG webOS TV (webOS 22 / LG OLED C2 üzerinde test edildi), Android 6.0+ (telefon, tablet, Android TV), Windows 10/11 (Electron)
 - Teknoloji: HTML, CSS, JavaScript (paketli web uygulaması)
-- Kullanılan açık kaynak kütüphaneler: [mpegts.js](https://github.com/xqq/mpegts.js) (Apache 2.0), [hls.js](https://github.com/video-dev/hls.js) (Apache 2.0), [fflate](https://github.com/101arrowz/fflate) (MIT), [Electron](https://www.electronjs.org) (MIT)
+- Kullanılan açık kaynak kütüphaneler: [mpegts.js](https://github.com/xqq/mpegts.js) (Apache 2.0), [hls.js](https://github.com/video-dev/hls.js) (Apache 2.0), [fflate](https://github.com/101arrowz/fflate) (MIT), [Electron](https://www.electronjs.org) (MIT), [Media3 ExoPlayer](https://github.com/androidx/media) (Apache 2.0)
