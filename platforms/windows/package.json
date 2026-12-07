@@ -1,7 +1,7 @@
 {
   "name": "bora-iptv",
   "productName": "Bora IPTV Player",
-  "version": "1.9.3",
+  "version": "1.9.4",
   "description": "IPTV oynatıcı (Xtream / M3U)",
   "author": "Cemal Erden",
   "main": "main.js",

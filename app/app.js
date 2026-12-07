@@ -8,7 +8,7 @@
     CH_UP: 33, CH_DOWN: 34, RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406, PLAY: 415, PAUSE: 19,
     PLAYPAUSE: 10252, INFO: 457, FF: 417, RW: 412, STOP: 413 };
 
-  var APPVER = '1.9.3';
+  var APPVER = '1.9.4';
   var $ = function (id) { return document.getElementById(id); };
   // Platform: webos (LG TV) · desktop (Windows/Electron) · web (tarayıcı)
   var PLATFORM = window.BORA && window.BORA.platform ? window.BORA.platform
@@ -688,15 +688,27 @@
   }
 
   // =================== DİZİ DETAY / LİSTE EKRANLARI ===================
+  // Listede ekrana sığan satır sayısı (alt kısım boş kalmasın)
+  function listFit(hasHead) {
+    var el = $('list'), top = el.getBoundingClientRect().top, z = parseFloat(document.body.style.zoom) || 1;
+    var avail = (window.innerHeight / z) - (top > 0 ? top / z : (hasHead ? 260 : 200)) - 50;
+    var row = 80; // alt yazılı satır yüksekliği + boşluk
+    return Math.max(5, Math.min(14, Math.floor(avail / row)));
+  }
   function listView(title, items, onSelect, opts) {
     var v = { mode: 'list', idx: 0, title: title, items: items };
     v.render = function () {
       setHeader(title, opts && opts.onRed ? [['r', 'Düzenle / sil'], ['b', 'Ana menü']] : [['b', 'Ana menü']]);
       $('list-head').innerHTML = opts && opts.head ? opts.head : '';
-      vlist($('list'), v.items, v.idx, opts && opts.head ? 7 : 10, function (it, i, f) {
+      vlist($('list'), v.items, v.idx, listFit(opts && opts.head), function (it, i, f) {
         return '<div class="row' + (f ? ' focus' : '') + (it.big ? ' big' : '') + '"><span class="name">' + esc(it.name) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</span>' +
           (it.right ? '<span class="cnt">' + esc(it.right) + '</span>' : '') + '</div>';
       });
+      var vis = listFit(opts && opts.head), n = v.items.length;
+      if (n > vis) {
+        var st = Math.max(0, Math.min(v.idx - Math.floor(vis / 2), n - vis)), below = n - st - vis;
+        $('list').insertAdjacentHTML('beforeend', '<div class="pk-more">' + (st ? '▲ ' + st + ' yukarıda' : '') + (st && below ? ' · ' : '') + (below ? '▼ ' + below + ' ayar daha aşağıda' : '') + '</div>');
+      }
     };
     v.tap = function (box, i) { v.idx = i; v.key(KEY.OK); };
     v.key = function (k) {
@@ -954,15 +966,25 @@
     }
     // Diğerleri: kaynak türünü açıkça bildirerek TV'nin kendi oynatıcısına ver
     var srcEl = document.createElement('source');
-    srcEl.src = playUrl;
+    // Kaldığı yerden: oynatıcıya baştan değil doğrudan o saniyeden açmasını söyle (#t=)
+    srcEl.src = resumeAt && !player.live ? playUrl.replace(/#.*$/, '') + '#t=' + Math.floor(resumeAt) : playUrl;
     srcEl.type = /\.m3u8/i.test(playUrl) ? 'application/vnd.apple.mpegurl' : /\.ts(\?|$)/i.test(playUrl) ? 'video/mp2t' : '';
     if (!srcEl.type) srcEl.removeAttribute('type');
     video.appendChild(srcEl);
     video.load();
-    if (resumeAt) {
-      video.addEventListener('loadedmetadata', function once() { video.removeEventListener('loadedmetadata', once); try { video.currentTime = resumeAt; } catch (e) {} });
-    }
-    var p = video.play(); if (p && p.catch) p.catch(function () {});
+    var go = function () { var p = video.play(); if (p && p.catch) p.catch(function () {}); };
+    if (resumeAt && !player.live) {
+      // Başı tamponlamadan önce konuma atla, sonra oynat (4K'da baştan tamponlama çok uzun sürüyordu)
+      var done = false, fin = function () { if (done) return; done = true; go(); };
+      video.addEventListener('loadedmetadata', function once() {
+        video.removeEventListener('loadedmetadata', once);
+        if (Math.abs(video.currentTime - resumeAt) < 3) return fin();
+        video.addEventListener('seeked', function s2() { video.removeEventListener('seeked', s2); fin(); });
+        try { video.currentTime = resumeAt; } catch (e) { fin(); }
+        setTimeout(fin, 4000);
+      });
+      setTimeout(fin, 15000);
+    } else go();
     startWatchdog();
   }
 
@@ -1055,8 +1077,8 @@
     var needHash = !player.fileHash && settings.osKey && settings.autoSub !== 'off' && !sub.cues.length;
     player.hashP = needHash ? osHash(url).then(function (h) { if (h) { player.fileHash = h; save('hash_' + key, h); } return h; }) : Promise.resolve(player.fileHash);
     showOsd(); $('osd-epg').textContent = pos > 30 ? 'Kaldığınız yerden devam ediliyor' : '';
-    if (needHash) setStatus('Altyazı için dosya tanınıyor…');
-    player.hashP.then(function () { if (player.active && player.key === key) { setStatus(''); startStream(url, pos > 30 ? pos - 5 : 0); } });
+    startStream(url, pos > 30 ? pos - 5 : 0);
+    player.hashP.then(function () { if (player.active && player.key === key) setStatus(''); });
   }
 
   // ---------- Bağlantı bilgi paneli (Mavi tuş / INFO) ----------
