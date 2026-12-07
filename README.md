@@ -1,1 +1,111 @@
-# Lgtv
+# Bora IPTV Player
+
+LG webOS TV'ler için hızlı, sade ve kumandayla rahat kullanılan bir IPTV oynatıcı.
+Xtream Codes ve M3U liste hesaplarıyla çalışır.
+
+> **Not:** Bu uygulama yalnızca bir oynatıcıdır; içinde hiçbir kanal, film veya dizi yoktur.
+> İzlenen içerik tamamen kullanıcının kendi eklediği hesaptan gelir. Yalnızca yasal olarak
+> erişim hakkınız olan yayınları kullanın.
+
+---
+
+## Özellikler
+
+### Canlı TV
+- 3 sütunlu düzen: kategoriler (kanal sayılarıyla) · kanal listesi · önizleme penceresi
+- Önizlemede ilk **OK** yayını açar, ikinci **OK** tam ekrana geçer
+- Günlük yayın akışı (EPG), şu an yayındaki programın ilerleme çubuğu
+- Favoriler, son izlenenler, numarayla kanala atlama, kanal arama
+- İki oynatma motoru: TV'nin kendi oynatıcısı (M3U8) ve **mpegts.js** (TS)
+
+### Film ve diziler
+- Afişli ızgara görünümü, puan rozetleri
+- Sıralama: varsayılan · son eklenen · A→Z · puan
+- **İzlemeye devam et:** kaldığınız yerden sürdürme
+- Dizilerde kapak, özet, sezon ve bölüm listesi
+
+### Altyazı
+- **Dahili altyazılar:** dosyanın içindeki altyazı parçaları
+- **Çevrimiçi altyazı:** OpenSubtitles üzerinden otomatik arama ve indirme
+- **Otomatik altyazı:** film açılınca uygun altyazıyı kendisi seçer, tercihinizi hatırlar
+- Senkron (±0,5 sn), boyut, renk, gölge/arka plan, konum ve yazı tipi ayarları
+- Birden fazla ses dili varsa ses dili değiştirme
+
+### Yayın kararlılığı
+- Donma koruması: görüntü durursa yayını otomatik yeniden açar
+- Yedek sunucu desteği: ana sunucu yanıt vermezse yedeğe geçer
+- İnternet kesilip gelince yayını kendiliğinden başlatır
+- "En yüksek kalite" modu
+
+### Bağlantı bilgisi paneli
+Yayın sırasında **mavi tuşla** açılır: çözünürlük, kare hızı, bit hızı, codec,
+arabellek grafiği, atlanan kare, yeniden bağlanma sayısı ve sebebi.
+**Kırmızı tuş** ile hız testi yapılır.
+
+### Hesaplar
+- **Birden fazla hesap:** Xtream Codes veya M3U liste adresi
+- Favoriler, geçmiş ve kaldığınız yerler her hesap için ayrı tutulur
+- `get.php?username=…&password=…` biçimindeki M3U adresleri otomatik olarak Xtream hesabına çevrilir
+
+---
+
+## Kurulum
+
+Uygulama LG Content Store'da değildir; **Developer Mode** ve **Homebrew Channel** ile kurulur.
+
+1. **LG geliştirici hesabı açın:** [webostv.developer.lge.com](https://webostv.developer.lge.com) adresinden ücretsiz kayıt olun.
+2. **Developer Mode'u açın:** TV'de LG Content Store'dan *Developer Mode* uygulamasını kurun, hesabınızla giriş yapın ve **Dev Mode Status**'u açın.
+3. **Homebrew Channel'ı kurun:** [webosbrew/webos-homebrew-channel](https://github.com/webosbrew/webos-homebrew-channel) sayfasındaki talimatları izleyin.
+4. **Bu depoyu ekleyin:** Homebrew Channel → ⚙️ Ayarlar → **Add repository** bölümüne şu adresi girin:
+
+   ```
+   https://raw.githubusercontent.com/cemalerden-design/bora-iptv/main/apps.json
+   ```
+
+5. Listede çıkan **Bora IPTV Player**'ı seçip **Install** deyin.
+
+> **İpucu:** Developer Mode oturumu belirli aralıklarla sona erer. Süre dolarsa yüklü
+> uygulamalar silinir. Homebrew Channel'daki otomatik süre yenileme (autodev) seçeneğini açık tutun.
+
+### Güncelleme
+Yeni sürüm yayınlandığında Homebrew Channel'da uygulamayı seçip **Update** demeniz yeterlidir.
+Hesaplarınız, favorileriniz ve izleme geçmişiniz korunur.
+
+---
+
+## Kumanda tuşları
+
+| Tuş | Canlı yayında | Film / dizide |
+|---|---|---|
+| ▲ ▼ / CH+ CH− | Kanal değiştir | — |
+| ◀ ▶ | ◀ Kanal listesine dön | 10 sn geri / 30 sn ileri |
+| OK | Yayın bilgisi | Duraklat / oynat |
+| 0–9 | Numarayla kanala git | — |
+| 🔴 Kırmızı | Hız testi | Hız testi |
+| 🟢 Yeşil | Ses dili | Ses dili |
+| 🟡 Sarı | Favorilere ekle/çıkar | Altyazı menüsü |
+| 🔵 Mavi | Bağlantı bilgisi | Bağlantı bilgisi |
+
+Menülerde **yeşil** arama, **sarı** favori, **kırmızı** sıralama veya kaldırma, **mavi** ana menüdür.
+
+---
+
+## Önerilen ayarlar
+
+| Ayar | Öneri |
+|---|---|
+| Canlı yayın formatı | M3U8 (TV'nin donanım oynatıcısı) veya TS (mpegts.js) |
+| Görüntü kalitesi | En yüksek |
+| Donma koruması | Açık |
+| Otomatik altyazı | Açık |
+
+Çevrimiçi altyazı için [opensubtitles.com](https://www.opensubtitles.com) üzerinden ücretsiz bir
+API anahtarı alıp **Ayarlar → OpenSubtitles API anahtarı** alanına girin.
+
+---
+
+## Teknik bilgi
+
+- Platform: LG webOS TV (webOS 22 / LG OLED C2 üzerinde test edildi)
+- Teknoloji: HTML, CSS, JavaScript (paketli web uygulaması)
+- Kullanılan açık kaynak kütüphane: [mpegts.js](https://github.com/xqq/mpegts.js) (Apache 2.0)
