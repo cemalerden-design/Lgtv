@@ -8,7 +8,7 @@
     CH_UP: 33, CH_DOWN: 34, RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406, PLAY: 415, PAUSE: 19,
     PLAYPAUSE: 10252, INFO: 457, FF: 417, RW: 412, STOP: 413 };
 
-  var APPVER = '1.9.6';
+  var APPVER = '1.9.7';
   var $ = function (id) { return document.getElementById(id); };
   // Platform: webos (LG TV) · desktop (Windows/Electron) · web (tarayıcı)
   var PLATFORM = window.BORA && window.BORA.platform ? window.BORA.platform
@@ -782,10 +782,27 @@
       .then(function (plain) { return JSON.parse(new TextDecoder().decode(fflate.inflateSync(new Uint8Array(plain)))); },
         function (e) { throw new Error(/decrypt|Operation/i.test(String(e && (e.name + e.message))) ? 'PIN yanlış' : (e.message || 'Açılamadı')); });
   }
-  function bkCode(id) { return String(id || '').replace(/(.{4})(?=.)/g, '$1 '); }
+  function bkCode(id) { id = String(id || ''); if (id[0] === 'g') id = id.slice(1); return id.replace(/(.{4})(?=.)/g, '$1 '); }
   function bkNorm(code) { return String(code || '').replace(/[^0-9a-z\-_]/gi, ''); }
   // Yedek sunucuları: biri engellerse diğeri denenir. Kodun ilk harfi hangisi olduğunu söyler.
+  function ghHdr() { return { 'Authorization': 'Bearer ' + (localStorage.getItem('bkTok') || ''), 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' }; }
+  function ghBody(body) { return JSON.stringify({ description: 'Bora IPTV yedeği (şifreli)', public: false, files: { 'bora-yedek.json': { content: body } } }); }
+  function ghErr(r) { return r.status === 401 ? 'GitHub anahtarı geçersiz' : r.status === 403 || r.status === 404 ? 'GitHub anahtarının gist izni yok' : 'GitHub HTTP ' + r.status; }
   var BK_PROV = {
+    g: { name: 'GitHub',
+      create: function (body) { return fetch('https://api.github.com/gists', { method: 'POST', headers: ghHdr(), body: ghBody(body) })
+        .then(function (r) { if (!r.ok) throw new Error(ghErr(r)); return r.json(); }).then(function (j) { return j.id; }); },
+      update: function (id, body) { return fetch('https://api.github.com/gists/' + id, { method: 'PATCH', headers: ghHdr(), body: ghBody(body) }).then(function (r) { return r.ok; }); },
+      read: function (id) {
+        return fetch('https://api.github.com/gists/' + id, { headers: { 'Accept': 'application/vnd.github+json' } }).then(function (r) {
+          if (!r.ok) return r;
+          return r.json().then(function (j) {
+            var f = j.files && j.files['bora-yedek.json'];
+            var txt = f && !f.truncated ? Promise.resolve(f.content) : fetch(f.raw_url).then(function (x) { return x.text(); });
+            return txt.then(function (t) { return { ok: true, status: 200, json: function () { return Promise.resolve(JSON.parse(t)); } }; });
+          });
+        });
+      } },
     e: { name: 'ExtendsClass', base: 'https://json.extendsclass.com/bin',
       create: function (body, sk) { return fetch(this.base, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Security-key': sk }, body: body })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { if (!j || !j.id) throw new Error('kod yok'); return j.id; }); },
@@ -797,8 +814,8 @@
       update: function (id, body) { return fetch(this.base + '/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: body }).then(function (r) { return r.ok; }); },
       read: function (id) { return fetch(this.base + '/' + id, { headers: { 'Accept': 'application/json' } }); } }
   };
-  var BK_ORDER = ['e', 'j'];
-  function bkSplit(code) { var c = bkNorm(code), k = (c[0] || '').toLowerCase(); return BK_PROV[k] ? { p: k, id: c.slice(1) } : { p: 'j', id: c }; }
+  var BK_ORDER = ['g'];
+  function bkSplit(code) { var c = bkNorm(code), k = (c[0] || '').toLowerCase(); if (/^[0-9a-f]{20,}$/i.test(c)) return { p: 'g', id: c.toLowerCase() }; return BK_PROV[k] ? { p: k, id: k === 'g' ? c.slice(1).toLowerCase() : c.slice(1) } : { p: 'g', id: c.toLowerCase() }; }
   function bkSk(pin) { var h = 5381, s = 'bora:' + pin; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'bora' + h.toString(36) + s.length; }
   // Yedeği yükle (ilk kez: yeni kayıt oluşturur)
   function bkUpload(force) {
@@ -861,14 +878,23 @@
         list.push({ name: 'Yedek kodu', right: bkCode(b.id), sub: 'Bunu bir yere not edin (veya telefonla fotoğrafını çekin). Geri yüklemek için kod + PIN gerekir.', act: function () { return true; } });
         list.push({ name: 'Son yedek', right: b.at ? new Date(b.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—', sub: 'Değişiklikler kendiliğinden yedeklenir', act: function () { return true; } });
         list.push({ name: 'Şimdi yedekle', sub: 'Hemen güncel yedeği gönder', act: function () { doBackup(true); return true; } });
+        list.push({ name: 'GitHub anahtarını değiştir', sub: 'Anahtarın süresi dolduysa yenisini girin', act: function () { askTok(function () { doBackup(true); }); return true; } });
         list.push({ name: 'PIN kodunu değiştir', act: function () { askPin(function (pin) { var nb = bkGet(); nb.pin = pin; nb.sig = ''; bkSet(nb); doBackup(true); }); return true; } });
       } else {
-        list.push({ name: 'Yedeklemeyi aç', sub: 'Ayarlar, hesaplar, favoriler ve kaldığınız yerler şifreli olarak internete yedeklenir', act: function () {
-          askPin(function (pin) { bkSet({ pin: pin }); doBackup(true); }); return true; } });
+        list.push({ name: 'Yedeklemeyi aç', sub: 'Ayarlar, hesaplar, favoriler ve kaldığınız yerler şifrelenip GitHub hesabınıza (gizli gist) yedeklenir', act: function () {
+          askTok(function () { askPin(function (pin) { bkSet({ pin: pin }); doBackup(true); }); }); return true; } });
       }
       list.push({ name: 'Yedekten geri yükle', sub: 'Uygulamayı yeniden kurduysanız: kod + PIN girin', act: function () { askRestore(); return true; } });
       if (on) list.push({ name: 'Yedeklemeyi kapat', sub: 'Bu TV yedek göndermeyi bırakır (internetteki yedek silinmez)', act: function () { bkSet(null); toast('Yedekleme kapatıldı'); VIEW.items = items(); VIEW.render(); return true; } });
       return list;
+    }
+    function askTok(cb) {
+      var cur = localStorage.getItem('bkTok') || '';
+      askText('GitHub anahtarı (github.com → Settings → Developer settings → Tokens (classic), yalnızca "gist" izni)', cur, function (t) {
+        t = String(t || '').trim();
+        if (!/^(ghp_|github_pat_)/.test(t)) return toast('Bu bir GitHub anahtarına benzemiyor (ghp_ ile başlamalı)', 4000);
+        localStorage.setItem('bkTok', t); cb();
+      }, true);
     }
     function askPin(cb) {
       askText('Yedek için bir PIN belirleyin (en az 4 rakam/harf)', '', function (pin) {
