@@ -11,7 +11,7 @@
         android:layout_height="match_parent"
         app:show_subtitle_button="true"
         app:show_buffering="when_playing"
-        app:controller_autoshow="true"
+        app:auto_show="true"
         app:show_shuffle_button="false" />
 
     <TextView
