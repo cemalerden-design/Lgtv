@@ -1,7 +1,13 @@
 # Bora IPTV Player
 
-LG webOS TV'ler için hızlı, sade ve kumandayla rahat kullanılan bir IPTV oynatıcı.
+LG webOS TV'ler ve Windows için hızlı, sade ve kumandayla rahat kullanılan bir IPTV oynatıcı.
 Xtream Codes ve M3U liste hesaplarıyla çalışır.
+
+| Platform | Durum | İndirme |
+|---|---|---|
+| LG webOS TV | ✅ | Homebrew Channel (aşağıdaki kurulum adımları) |
+| Windows 10/11 | ✅ | [Releases](https://github.com/cemalerden-design/bora-iptv/releases) sayfasından kurulum veya taşınabilir sürüm |
+| Android, Samsung TV | Planlanıyor | — |
 
 > **Not:** Bu uygulama yalnızca bir oynatıcıdır; içinde hiçbir kanal, film veya dizi yoktur.
 > İzlenen içerik tamamen kullanıcının kendi eklediği hesaptan gelir. Yalnızca yasal olarak
@@ -74,6 +80,30 @@ Hesaplarınız, favorileriniz ve izleme geçmişiniz korunur.
 
 ---
 
+## Windows
+
+[Releases](https://github.com/cemalerden-design/bora-iptv/releases) sayfasından şunlardan birini indirin:
+
+- **Bora-IPTV-Player-Kurulum-x.y.z.exe:** normal kurulum, masaüstüne kısayol ekler
+- **Bora-IPTV-Player-Tasinabilir-x.y.z.exe:** kurulum gerektirmez, çift tıklayıp çalıştırın
+
+İmzasız bir uygulama olduğu için Windows ilk açılışta *"Windows kişisel bilgisayarınızı korudu"* uyarısı gösterebilir:
+**Ek bilgi → Yine de çalıştır** deyin.
+
+### Klavye
+
+| Tuş | İşlev |
+|---|---|
+| Ok tuşları, Enter | Gezinme, seçme |
+| Esc / Backspace | Geri |
+| F1 · F2 · F3 · F4 | Kırmızı · Yeşil · Sarı · Mavi tuş |
+| Boşluk | Duraklat / oynat |
+| Page Up / Page Down | Sayfa / kanal değiştir |
+| F11 | Tam ekran |
+| Fare tekerleği | Listelerde yukarı / aşağı |
+
+Windows sürümünde LG'ye özgü "dahili altyazılar" yoktur; altyazılar sitelerden (OpenSubtitles, SubDL) gelir.
+
 ## Kumanda tuşları
 
 | Tuş | Canlı yayında | Film / dizide |
@@ -107,8 +137,19 @@ Menülerde **yeşil** arama, **sarı** favori, **kırmızı** sıralama veya kal
 
 ---
 
+## Proje yapısı
+
+```
+app/                 Ortak uygulama (HTML/CSS/JS) — tüm platformlar bunu kullanır
+platforms/windows/   Windows (Electron) kabuğu
+tools/               Derleme betikleri (LG paketi ve Homebrew depo dosyaları)
+apps.json            Homebrew Channel deposu
+manifest.json        Homebrew Channel paket bilgisi
+Bora-IPTV-Player_*.ipk   Güncel LG paketi
+```
+
 ## Teknik bilgi
 
-- Platform: LG webOS TV (webOS 22 / LG OLED C2 üzerinde test edildi)
+- Platformlar: LG webOS TV (webOS 22 / LG OLED C2 üzerinde test edildi), Windows 10/11 (Electron)
 - Teknoloji: HTML, CSS, JavaScript (paketli web uygulaması)
-- Kullanılan açık kaynak kütüphaneler: [mpegts.js](https://github.com/xqq/mpegts.js) (Apache 2.0), [fflate](https://github.com/101arrowz/fflate) (MIT)
+- Kullanılan açık kaynak kütüphaneler: [mpegts.js](https://github.com/xqq/mpegts.js) (Apache 2.0), [hls.js](https://github.com/video-dev/hls.js) (Apache 2.0), [fflate](https://github.com/101arrowz/fflate) (MIT), [Electron](https://www.electronjs.org) (MIT)

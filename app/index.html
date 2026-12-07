@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Bora IPTV Player</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg"></div>
+<video id="video" class="hidden-v" preload="auto"></video>
+
+<div id="header" class="hidden">
+  <div class="brand"><img src="largeIcon-v2.png" alt=""><span>Bora</span><b>IPTV</b></div>
+  <div id="h-title"></div>
+  <div id="h-keys"></div>
+  <div class="h-time"><div id="h-date"></div><div id="clock"></div></div>
+</div>
+
+<div id="login" class="screen hidden">
+  <div class="login-card">
+    <img class="login-logo" src="largeIcon-v2.png" alt="">
+    <h1 id="login-title">Bora IPTV Player</h1>
+    <p class="hint">Xtream Codes veya M3U liste hesabı</p>
+    <div id="login-form"></div>
+    <p id="login-msg" class="msg"></p>
+  </div>
+</div>
+
+<div id="home" class="screen hidden"></div>
+
+<div id="live" class="screen hidden">
+  <div id="l-cats" class="col c1"></div>
+  <div id="l-chans" class="col c2"></div>
+  <div class="col c3">
+    <div id="l-prev"><div id="l-prev-hint"></div></div>
+    <div id="l-info"></div>
+    <div id="l-epg"></div>
+  </div>
+</div>
+
+<div id="grid" class="screen hidden">
+  <div id="g-cats" class="col c1"></div>
+  <div class="gwrap">
+    <div id="g-title"></div>
+    <div id="g-grid"></div>
+  </div>
+</div>
+
+<div id="listv" class="screen hidden">
+  <div id="list-head"></div>
+  <div id="list"></div>
+</div>
+
+<div id="osd" class="hidden">
+  <div id="osd-logo"></div>
+  <div id="osd-body">
+    <div id="osd-head"><span id="osd-tag">CANLI</span><span id="osd-name"></span></div>
+    <div id="osd-epg"></div>
+    <div id="osd-bar" class="hidden"><div id="osd-track"><div id="osd-fill"></div></div><span id="osd-time"></span></div>
+    <div id="osd-status"></div>
+    <div id="osd-keys"></div>
+  </div>
+</div>
+
+<div id="subs"></div>
+<div id="picker" class="hidden"></div>
+<div id="search" class="hidden">
+  <div class="s-box"><span>🔍</span><input id="search-input" type="text" placeholder="Aramak istediğinizi yazın, sonra OK"></div>
+</div>
+
+<div id="stats" class="hidden"></div>
+<div id="loading" class="hidden"><span class="spin"></span>Yükleniyor</div>
+<div id="toast" class="hidden"></div>
+
+<script src="hls.min.js"></script>
+<script src="mpegts.js"></script>
+<script src="fflate.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
