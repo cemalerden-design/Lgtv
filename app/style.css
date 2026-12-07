@@ -210,11 +210,6 @@ em.g { color: #4ade80; } em.y { color: #facc15; } em.r { color: #f87171; }
 body:not(.in-player) #subs { display: none; }
 #osd:not(.hidden) ~ #subs { bottom: 330px; }
 /* Seçim penceresi */
-#picker { position: absolute; inset: 0; z-index: 8; background: rgba(5,8,18,0.6); display: flex; align-items: center; justify-content: flex-end; padding-right: 80px; }
-.pk { width: 820px; max-height: 960px; overflow: hidden; padding: 30px; border-radius: 26px; background: rgba(14,19,38,0.97); border: 1px solid var(--line); box-shadow: 0 20px 80px rgba(0,0,0,0.6); }
-.pk-t { font-size: 34px; font-weight: 800; margin-bottom: 18px; color: var(--acc); }
-.pk .row { font-size: 25px; }
-.pk-h { font-size: 20px; color: var(--muted); margin-top: 14px; }
 body.in-player #toast { top: 50px; bottom: auto; }
 
 #subs { --sc: #fff; }
@@ -249,3 +244,31 @@ html.wide #l-epg { height: auto; bottom: 0; }
 html.wide #list { width: auto; max-width: 1600px; }
 html.wide .screen { right: 0; }
 html.wide .tile { flex: 1; width: auto; }
+
+/* Seçim penceresi (altyazı menüsü vb.) — ortada */
+#picker { position: absolute; inset: 0; z-index: 8; background: rgba(4,6,14,0.72); display: flex; align-items: center; justify-content: center; }
+.pk { width: 1180px; max-height: 960px; overflow: hidden; padding: 34px 40px 26px; border-radius: 30px; background: rgba(14,19,38,0.98);
+  border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 30px 100px rgba(0,0,0,0.7); animation: up .18s ease; }
+.pk.two { width: 1640px; }
+.pk-top { display: flex; align-items: baseline; gap: 28px; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.pk-t { font-size: 40px; font-weight: 800; color: #fff; }
+.pk-st { display: flex; align-items: center; gap: 12px; font-size: 26px; min-width: 0; }
+.pk-st span { font-weight: 700; } .pk-st em { font-style: normal; color: var(--muted); font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 900px; }
+.pk-st .off { color: var(--muted); font-weight: 400; }
+.pk-sub { font-size: 24px; color: var(--muted); }
+.pk-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; }
+.pk-sec { font-size: 21px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--acc); margin: 6px 0 12px 6px; }
+.pk-col .pk-sec:not(:first-child) { margin-top: 26px; }
+.pk .row { height: 64px; font-size: 26px; gap: 14px; }
+.pk .row .name small { font-size: 19px; }
+.pk-list .row { height: 78px; }
+.pk .row .ck2 { width: 26px; flex: none; color: #4ade80; font-weight: 800; }
+.pk .row.on .name { font-weight: 700; }
+.pk .row .more { font-size: 34px; color: var(--muted); margin-left: 10px; }
+.pk .row.focus .ck2, .pk .row.focus .more { color: #170d05; }
+.lg { flex: none; min-width: 50px; text-align: center; padding: 5px 8px; border-radius: 8px; font: 800 18px/1 "LG Smart UI", Arial, sans-serif;
+  letter-spacing: 1px; background: rgba(255,255,255,0.14); color: #dfe4f3; }
+.lg.tr { background: #e11d48; color: #fff; }
+.row.focus .lg { background: rgba(23,13,5,0.85); color: #fff; }
+.pk-more { font-size: 20px; color: var(--muted); text-align: center; padding: 6px; }
+.pk-h { font-size: 20px; color: var(--muted); margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
