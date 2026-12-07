@@ -94,6 +94,15 @@ jobs:
         with:
           name: android-test-sonuclari
           path: test-sonuclari/
+      - name: Test sonuçlarını ci-test-sonuclari dalına gönder
+        if: always()
+        run: |
+          cd test-sonuclari
+          git init -q -b ci-test-sonuclari
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          echo "Çalıştırma: ${{ github.run_id }} · ${{ github.sha }}" > BILGI.txt
+          git add -A && git commit -qm "Android emülatör testi ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-test-sonuclari
 
   release:
     needs: [build, test]
