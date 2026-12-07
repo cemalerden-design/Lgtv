@@ -28,6 +28,7 @@ Xtream Codes ve M3U liste hesaplarıyla çalışır.
 - **Dahili altyazılar:** dosyanın içindeki altyazı parçaları
 - **Altyazı siteleri:** OpenSubtitles ve SubDL'de aynı anda arama, tek tuşla indirme
 - **Otomatik altyazı:** gömülü Türkçe altyazı varsa onu açar, yoksa sitelerden kendisi indirir; tercihinizi hatırlar
+- **Akıllı eşleştirme:** dosya parmak iziyle (OpenSubtitles hash) tam bu dosyaya ait altyazıyı bulur; kalanları fps, çözünürlük ve güvenilirliğe göre sıralar, süresi uymayanı atlar, 23,976/25 fps farkını otomatik düzeltir
 - Senkron (±0,5 sn), boyut, renk, gölge/arka plan, konum ve yazı tipi ayarları
 - Birden fazla ses dili varsa ses dili değiştirme
 
