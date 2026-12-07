@@ -8,7 +8,7 @@
     CH_UP: 33, CH_DOWN: 34, RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406, PLAY: 415, PAUSE: 19,
     PLAYPAUSE: 10252, INFO: 457, FF: 417, RW: 412, STOP: 413 };
 
-  var APPVER = '1.9.1';
+  var APPVER = '1.9.2';
   var $ = function (id) { return document.getElementById(id); };
   // Platform: webos (LG TV) · desktop (Windows/Electron) · web (tarayıcı)
   var PLATFORM = window.BORA && window.BORA.platform ? window.BORA.platform
@@ -1764,12 +1764,13 @@
 
   // ---- Seçim penceresi (ortada; isteğe bağlı iki sütun ve bölüm başlıkları) ----
   var picker = null;
+  var pickerReopen = false;
   function openPicker(title, items, rebuild, opt) {
     picker = { title: title, items: items, idx: 0, rebuild: rebuild, prevMode: picker ? picker.prevMode : mode, opt: opt || {} };
     var ci = picker.items.findIndex(function (x) { return x.check; });
     if (ci >= 0) picker.idx = ci;
     while (picker.items[picker.idx] && picker.items[picker.idx].header) picker.idx++;
-    mode = 'picker'; $('picker').classList.remove('hidden'); renderPicker();
+    mode = 'picker'; $('picker').classList.remove('hidden'); picker.fresh = !pickerReopen; renderPicker();
   }
   function pickerRow(it, i) {
     if (it.header) return '<div class="pk-sec">' + esc(it.header) + '</div>';
@@ -1779,8 +1780,14 @@
       (it.right ? '<span class="cnt">' + esc(it.right) + '</span>' : '') + (it.more ? '<span class="more">›</span>' : '') + '</div>';
   }
   function renderPicker() {
-    var P = picker, two = P.items.some(function (x) { return x.col === 1; }), h = '';
-    h += '<div class="pk' + (two ? ' two' : '') + '"><div class="pk-top"><div class="pk-t">' + esc(P.title) + '</div>' +
+    var P = picker, root = $('picker');
+    // Yalnızca odak değiştiyse paneli yeniden çizme: sınıfları değiştir (titreme olmasın)
+    if (!P.fresh && P.sig === pickerSig(P) && root.querySelector('.pk')) {
+      var old = root.querySelector('.row.focus'), nw = root.querySelector('.row[data-i="' + P.idx + '"]');
+      if (nw) { if (old && old !== nw) old.classList.remove('focus'); nw.classList.add('focus'); return; }
+    }
+    var two = P.items.some(function (x) { return x.col === 1; }), h = '';
+    h += '<div class="pk' + (two ? ' two' : '') + (P.fresh ? ' anim' : '') + '"><div class="pk-top"><div class="pk-t">' + esc(P.title) + '</div>' +
       (P.opt.status ? '<div class="pk-st">' + P.opt.status + '</div>' : '') + (P.opt.subtitle ? '<div class="pk-sub">' + esc(P.opt.subtitle) + '</div>' : '') + '</div>';
     if (two) {
       h += '<div class="pk-cols">' + [0, 1].map(function (c) {
@@ -1793,7 +1800,12 @@
         (start + vis < n ? '<div class="pk-more">▼ ' + (n - start - vis) + ' tane daha</div>' : '') + '</div>';
     }
     h += '<div class="pk-h">' + (two ? '◀ ▶ sütun değiştir · ' : '') + 'OK: seç · Geri: kapat</div></div>';
-    $('picker').innerHTML = h;
+    root.innerHTML = h; P.fresh = false; P.sig = pickerSig(P);
+  }
+  function pickerSig(P) {
+    var two = P.items.some(function (x) { return x.col === 1; });
+    var win = two ? '' : Math.max(0, Math.min(P.idx - 4, P.items.length - 9));
+    return P.title + '|' + (P.opt.status || '') + '|' + win + '|' + P.items.map(function (x) { return (x.header || x.name) + (x.check ? '✓' : '') + (x.right || '') + (x.sub || ''); }).join('¦');
   }
   function closePicker() { $('picker').classList.add('hidden'); mode = picker ? picker.prevMode : 'player'; picker = null; }
   function pickerMove(dir) {
@@ -1817,7 +1829,7 @@
       var keep = it.keep, rb = picker.rebuild, idx = picker.idx;
       if (!keep) closePicker();
       it.act();
-      if (keep && rb && picker) { closePicker(); rb(); picker.idx = idx; renderPicker(); }
+      if (keep && rb && picker) { closePicker(); pickerReopen = true; try { rb(); } finally { pickerReopen = false; } if (picker) { picker.idx = idx; renderPicker(); } }
       return;
     }
     if (picker) renderPicker();

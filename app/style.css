@@ -246,9 +246,10 @@ html.wide .screen { right: 0; }
 html.wide .tile { flex: 1; width: auto; }
 
 /* Seçim penceresi (altyazı menüsü vb.) — ortada */
-#picker { position: absolute; inset: 0; z-index: 8; background: rgba(4,6,14,0.72); display: flex; align-items: center; justify-content: center; }
+#picker { contain: layout paint; position: absolute; inset: 0; z-index: 8; background: rgba(4,6,14,0.72); display: flex; align-items: center; justify-content: center; }
 .pk { width: 1180px; max-height: 960px; overflow: hidden; padding: 34px 40px 26px; border-radius: 30px; background: rgba(14,19,38,0.98);
-  border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 30px 100px rgba(0,0,0,0.7); animation: up .18s ease; }
+  border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 30px 100px rgba(0,0,0,0.7); }
+.pk.anim { animation: up .18s ease; }
 .pk.two { width: 1640px; }
 .pk-top { display: flex; align-items: baseline; gap: 28px; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .pk-t { font-size: 40px; font-weight: 800; color: #fff; }
