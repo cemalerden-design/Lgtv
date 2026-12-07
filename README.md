@@ -26,8 +26,8 @@ Xtream Codes ve M3U liste hesaplarıyla çalışır.
 
 ### Altyazı
 - **Dahili altyazılar:** dosyanın içindeki altyazı parçaları
-- **Çevrimiçi altyazı:** OpenSubtitles üzerinden otomatik arama ve indirme
-- **Otomatik altyazı:** film açılınca uygun altyazıyı kendisi seçer, tercihinizi hatırlar
+- **Altyazı siteleri:** OpenSubtitles ve SubDL'de aynı anda arama, tek tuşla indirme
+- **Otomatik altyazı:** gömülü Türkçe altyazı varsa onu açar, yoksa sitelerden kendisi indirir; tercihinizi hatırlar
 - Senkron (±0,5 sn), boyut, renk, gölge/arka plan, konum ve yazı tipi ayarları
 - Birden fazla ses dili varsa ses dili değiştirme
 
@@ -99,8 +99,10 @@ Menülerde **yeşil** arama, **sarı** favori, **kırmızı** sıralama veya kal
 | Donma koruması | Açık |
 | Otomatik altyazı | Açık |
 
-Çevrimiçi altyazı için [opensubtitles.com](https://www.opensubtitles.com) üzerinden ücretsiz bir
-API anahtarı alıp **Ayarlar → OpenSubtitles API anahtarı** alanına girin.
+Çevrimiçi altyazı için şu sitelerden en az birinden ücretsiz API anahtarı alıp **Ayarlar**'a girin:
+
+- [opensubtitles.com](https://www.opensubtitles.com) → profil → **API Consumers**
+- [subdl.com](https://subdl.com) → panel → **API**
 
 ---
 
@@ -108,4 +110,4 @@ API anahtarı alıp **Ayarlar → OpenSubtitles API anahtarı** alanına girin.
 
 - Platform: LG webOS TV (webOS 22 / LG OLED C2 üzerinde test edildi)
 - Teknoloji: HTML, CSS, JavaScript (paketli web uygulaması)
-- Kullanılan açık kaynak kütüphane: [mpegts.js](https://github.com/xqq/mpegts.js) (Apache 2.0)
+- Kullanılan açık kaynak kütüphaneler: [mpegts.js](https://github.com/xqq/mpegts.js) (Apache 2.0), [fflate](https://github.com/101arrowz/fflate) (MIT)
