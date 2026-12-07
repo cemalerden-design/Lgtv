@@ -8,7 +8,7 @@
     CH_UP: 33, CH_DOWN: 34, RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406, PLAY: 415, PAUSE: 19,
     PLAYPAUSE: 10252, INFO: 457, FF: 417, RW: 412, STOP: 413 };
 
-  var APPVER = '1.9.2';
+  var APPVER = '1.9.3';
   var $ = function (id) { return document.getElementById(id); };
   // Platform: webos (LG TV) · desktop (Windows/Electron) · web (tarayıcı)
   var PLATFORM = window.BORA && window.BORA.platform ? window.BORA.platform
@@ -1109,7 +1109,12 @@
     return /^avc1/.test(v) ? 'H.264' : /^(hvc1|hev1)/.test(v) ? 'H.265 / HEVC' : /^av01/.test(v) ? 'AV1' : v;
   }
   function mbps(b) { return b ? (b / 1e6).toFixed(b < 1e7 ? 1 : 0) + ' Mbps' : '—'; }
-  function qualityName(h) { return h >= 2000 ? '4K' : h >= 1000 ? 'Full HD' : h >= 700 ? 'HD' : h ? 'SD' : ''; }
+  function qualityName(h, w) {
+    // Geniş (sinema) formatlarda yükseklik kısalır: 3840×1600 da 4K'dır. Genişliğe de bak.
+    if (!h && !w) return '';
+    w = w || 0; h = h || 0;
+    return (w >= 3200 || h >= 2000) ? '4K' : (w >= 1800 || h >= 1000) ? 'Full HD' : (w >= 1200 || h >= 700) ? 'HD' : 'SD';
+  }
   function updateStats() {
     if (!stats.on || !player.active || mode !== 'player') return;
     var q = video.getVideoPlaybackQuality ? video.getVideoPlaybackQuality() : null;
@@ -1133,7 +1138,7 @@
     var up = Math.floor((Date.now() - stats.started) / 1000);
     var rows = [
       ['Durum', state],
-      ['Çözünürlük', w ? w + '×' + h + '  <b>' + qualityName(h) + '</b>' : '—'],
+      ['Çözünürlük', w ? w + '×' + h + '  <b>' + qualityName(h, w) + '</b>' : '—'],
       ['Kare hızı', fpsTxt],
       ['Yayın bit hızı', mbps(stats.bitrate)],
       ['Codec', stats.codec ? esc(codecName(stats.codec)) : '—'],
