@@ -8,7 +8,7 @@
     CH_UP: 33, CH_DOWN: 34, RED: 403, GREEN: 404, YELLOW: 405, BLUE: 406, PLAY: 415, PAUSE: 19,
     PLAYPAUSE: 10252, INFO: 457, FF: 417, RW: 412, STOP: 413 };
 
-  var APPVER = '1.9.5';
+  var APPVER = '1.9.6';
   var $ = function (id) { return document.getElementById(id); };
   // Platform: webos (LG TV) · desktop (Windows/Electron) · web (tarayıcı)
   var PLATFORM = window.BORA && window.BORA.platform ? window.BORA.platform
@@ -750,10 +750,9 @@
   }
 
   // =================== YEDEKLEME (şifreli, internette) ===================
-  // Ayarlar, hesaplar, favoriler ve izleme geçmişi TV'de şifrelenip jsonblob.com'a yüklenir.
+  // Ayarlar, hesaplar, favoriler ve izleme geçmişi TV'de şifrelenip ücretsiz bir JSON deposuna yüklenir.
   // Servis yalnızca şifreli veriyi görür; açmak için yedek kodu + PIN gerekir.
-  // jsonblob 75 gün okunmayan kaydı siler: uygulama açılışta haftada bir okuyarak canlı tutar.
-  var BK_API = 'https://jsonblob.com/api/jsonBlob';
+  // Depolar uzun süre okunmayan kaydı silebilir: uygulama haftada bir okuyarak canlı tutar.
   var BK_SKIP = /(^|:)(hash_|meta_|subtxt_|nsub_c_|nsub_s_)|^bkp$/;
   function bkGet() { try { return JSON.parse(localStorage.getItem('bkp') || 'null'); } catch (e) { return null; } }
   function bkSet(b) { try { if (b) localStorage.setItem('bkp', JSON.stringify(b)); else localStorage.removeItem('bkp'); } catch (e) {} }
@@ -784,33 +783,50 @@
         function (e) { throw new Error(/decrypt|Operation/i.test(String(e && (e.name + e.message))) ? 'PIN yanlış' : (e.message || 'Açılamadı')); });
   }
   function bkCode(id) { return String(id || '').replace(/(.{4})(?=.)/g, '$1 '); }
-  function bkNorm(code) { return String(code || '').replace(/[^0-9a-z\-]/gi, '').toLowerCase(); }
+  function bkNorm(code) { return String(code || '').replace(/[^0-9a-z\-_]/gi, ''); }
+  // Yedek sunucuları: biri engellerse diğeri denenir. Kodun ilk harfi hangisi olduğunu söyler.
+  var BK_PROV = {
+    e: { name: 'ExtendsClass', base: 'https://json.extendsclass.com/bin',
+      create: function (body, sk) { return fetch(this.base, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Security-key': sk }, body: body })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { if (!j || !j.id) throw new Error('kod yok'); return j.id; }); },
+      update: function (id, body, sk) { return fetch(this.base + '/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Security-key': sk }, body: body }).then(function (r) { return r.ok; }); },
+      read: function (id) { return fetch(this.base + '/' + id); } },
+    j: { name: 'jsonblob', base: 'https://jsonblob.com/api/jsonBlob',
+      create: function (body) { return fetch(this.base, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: body })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); var loc = r.headers.get('Location') || r.headers.get('X-jsonblob-id') || ''; var id = loc.split('/').pop(); if (!id) throw new Error('kod yok'); return id; }); },
+      update: function (id, body) { return fetch(this.base + '/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: body }).then(function (r) { return r.ok; }); },
+      read: function (id) { return fetch(this.base + '/' + id, { headers: { 'Accept': 'application/json' } }); } }
+  };
+  var BK_ORDER = ['e', 'j'];
+  function bkSplit(code) { var c = bkNorm(code), k = (c[0] || '').toLowerCase(); return BK_PROV[k] ? { p: k, id: c.slice(1) } : { p: 'j', id: c }; }
+  function bkSk(pin) { var h = 5381, s = 'bora:' + pin; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'bora' + h.toString(36) + s.length; }
   // Yedeği yükle (ilk kez: yeni kayıt oluşturur)
   function bkUpload(force) {
     var b = bkGet(); if (!b || !b.pin) return Promise.resolve(false);
     var dump = bkDump(), sig = bkSig(dump);
     if (!force && b.id && b.sig === sig) return Promise.resolve(false);
     return bkSeal(b.pin, dump).then(function (payload) {
-      var body = JSON.stringify(payload), hdr = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
-      var put = b.id ? fetch(BK_API + '/' + b.id, { method: 'PUT', headers: hdr, body: body }) : Promise.resolve({ status: 404 });
-      return put.then(function (r) {
-        if (r.status >= 200 && r.status < 300) return b.id;
-        return fetch(BK_API, { method: 'POST', headers: hdr, body: body }).then(function (r2) {
-          if (!r2.ok) throw new Error('Yedek sunucusu yanıt vermedi (' + r2.status + ')');
-          var loc = r2.headers.get('Location') || r2.headers.get('X-jsonblob-id') || r2.headers.get('x-jsonblob') || '';
-          var id = loc.split('/').pop();
-          if (!id) throw new Error('Yedek kodu alınamadı');
-          return id;
-        });
+      var body = JSON.stringify(payload), sk = bkSk(b.pin), cur = b.id ? bkSplit(b.id) : null;
+      var upd = cur ? BK_PROV[cur.p].update(cur.id, body, sk).catch(function () { return false; }) : Promise.resolve(false);
+      return upd.then(function (ok) {
+        if (ok) return b.id;
+        var errs = [], i = 0;
+        function next() {
+          if (i >= BK_ORDER.length) throw new Error('Yedek sunucularına ulaşılamadı (' + errs.join(', ') + ')');
+          var k = BK_ORDER[i++], P = BK_PROV[k];
+          return P.create(body, sk).then(function (id) { return k + id; }, function (e) { errs.push(P.name + ': ' + (e && e.message || 'hata')); return next(); });
+        }
+        return next();
       }).then(function (id) { var nb = bkGet() || b; nb.id = id; nb.sig = sig; nb.at = Date.now(); nb.seen = Date.now(); bkSet(nb); return true; });
     });
   }
-  function bkFetch(id) {
-    return fetch(BK_API + '/' + bkNorm(id), { headers: { 'Accept': 'application/json' } }).then(function (r) {
+  function bkFetch(code) {
+    var c = bkSplit(code);
+    return BK_PROV[c.p].read(c.id).then(function (r) {
       if (r.status === 404) throw new Error('Bu koda ait yedek bulunamadı');
-      if (!r.ok) throw new Error('Yedek sunucusu yanıt vermedi (' + r.status + ')');
+      if (!r.ok) throw new Error(BK_PROV[c.p].name + ' yanıt vermedi (' + r.status + ')');
       return r.json();
-    });
+    }).then(function (j) { return j && j.app ? j : (j && j.data && j.data.app ? j.data : j); });
   }
   // Açılışta ve arada bir: değişiklik varsa yükle, yoksa haftada bir okuyup canlı tut
   function bkAuto() {
@@ -826,7 +842,7 @@
       loading(false);
       localStorage.clear();
       Object.keys(data).forEach(function (k) { try { localStorage.setItem(k, data[k]); } catch (e) {} });
-      bkSet({ id: bkNorm(code), pin: String(pin), sig: bkSig(bkDump()), at: Date.now(), seen: Date.now() });
+      bkSet({ id: bkSplit(code).p + bkSplit(code).id, pin: String(pin), sig: bkSig(bkDump()), at: Date.now(), seen: Date.now() });
       toast('Yedek geri yüklendi, uygulama yeniden açılıyor…', 3000);
       setTimeout(function () { location.reload(); }, 1500);
     }).catch(function (e) { loading(false); toast('Geri yükleme başarısız: ' + e.message, 5000); throw e; });
