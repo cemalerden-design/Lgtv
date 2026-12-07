@@ -1,11 +1,15 @@
-# Windows kurulum dosyasını (.exe) GitHub'ın Windows sunucusunda derler.
-# "v1.8.0" gibi bir etiket gönderilince veya Actions sekmesinden elle başlatılınca çalışır;
-# çıkan dosyalar "Releases" sayfasına eklenir.
+# Windows kurulum dosyalarını (.exe) GitHub'ın Windows sunucusunda derler ve
+# "Releases" sayfasına "v<sürüm>" adıyla ekler. Sürüm numarası app/appinfo.json'dan alınır.
+# Uygulama veya Windows kodu main dalına gönderilince ya da Actions sekmesinden elle başlatılınca çalışır.
 name: Windows sürümü
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'platforms/windows/**'
+      - '.github/workflows/windows.yml'
   workflow_dispatch:
 
 permissions:
@@ -14,23 +18,36 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: platforms/windows
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install --no-audit --no-fund
-      - run: npm run dist
+      - name: Sürümü oku
+        id: ver
+        shell: bash
+        run: echo "v=$(node -p "require('./app/appinfo.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Derle
+        working-directory: platforms/windows
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install --no-audit --no-fund
+          npm version ${{ steps.ver.outputs.v }} --no-git-tag-version --allow-same-version
+          npm run dist
       - uses: actions/upload-artifact@v4
         with:
-          name: Bora-IPTV-Player-Windows
+          name: Bora-IPTV-Player-Windows-${{ steps.ver.outputs.v }}
           path: platforms/windows/dist/*.exe
-      - if: startsWith(github.ref, 'refs/tags/')
+      - name: Releases sayfasına ekle
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          name: Bora IPTV Player ${{ steps.ver.outputs.v }}
+          target_commitish: ${{ github.sha }}
+          body: |
+            **Windows:** Kurulum veya Taşınabilir .exe dosyasını indirin.
+            İlk açılışta "Windows kişisel bilgisayarınızı korudu" uyarısı çıkarsa: **Ek bilgi → Yine de çalıştır**.
+
+            **LG webOS TV:** Homebrew Channel'dan güncelleyin (depo: `https://raw.githubusercontent.com/cemalerden-design/bora-iptv/main/apps.json`).
           files: platforms/windows/dist/*.exe
